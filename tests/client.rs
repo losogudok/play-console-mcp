@@ -106,10 +106,42 @@ async fn post_sends_a_json_body_with_a_content_type_and_supports_query_params() 
     assert!(reqs[0].body.is_empty());
     assert!(reqs[0].headers.get("content-type").is_none());
     assert_eq!(reqs[1].body, br#"{"a":1}"#);
+    assert_eq!(reqs[1].headers.get("content-length").unwrap(), "7");
+    assert!(reqs[1].headers.get("transfer-encoding").is_none());
     assert_eq!(
         reqs[1].headers.get("content-type").unwrap(),
         "application/json"
     );
+}
+
+#[tokio::test]
+async fn bodyless_posts_send_content_length_zero_to_avoid_google_411() {
+    let (server, client) = setup().await;
+    Mock::given(any())
+        .respond_with(|request: &wiremock::Request| {
+            if request
+                .headers
+                .get("content-length")
+                .is_some_and(|v| v == "0")
+            {
+                ResponseTemplate::new(200).set_body_string("{}")
+            } else {
+                ResponseTemplate::new(411)
+                    .set_body_string("POST requests require a Content-length header")
+            }
+        })
+        .mount(&server)
+        .await;
+    for path in ["/edits/1:validate", "/edits/1:commit"] {
+        client.post(path, None, Query::new()).await.unwrap();
+    }
+    let requests = server.received_requests().await.unwrap();
+    for request in requests {
+        assert!(request.body.is_empty());
+        assert!(request.headers.get("content-type").is_none());
+        assert!(request.headers.get("transfer-encoding").is_none());
+        assert_eq!(request.headers.get("content-length").unwrap(), "0");
+    }
 }
 
 #[tokio::test]

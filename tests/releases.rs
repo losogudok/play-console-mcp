@@ -156,6 +156,9 @@ async fn promote_release_validate_only_validates_and_discards_instead_of_committ
     assert!(!calls.contains(&format!("POST {BASE}/edits/e5:commit")));
     let payload = parsed(&res);
     assert_eq!(payload["committed"], false);
+    let requests = e.requests().await;
+    assert_eq!(requests[3].headers.get("content-length").unwrap(), "0");
+    assert!(requests[3].body.is_empty());
     assert_eq!(payload["validatedOnly"], true);
 }
 

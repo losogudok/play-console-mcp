@@ -191,6 +191,7 @@ impl GooglePlayClient {
         timeout_ms: u64,
     ) -> Result<String> {
         let token = self.token.token().await?;
+        let bodyless_post = method == Method::POST && body.is_none();
         let mut req = self
             .http
             .client()
@@ -203,6 +204,8 @@ impl GooglePlayClient {
         }
         if let Some(b) = body {
             req = req.body(b);
+        } else if bodyless_post {
+            req = req.header("Content-Length", "0");
         }
         let timed_out = || {
             Error::new(format!(
