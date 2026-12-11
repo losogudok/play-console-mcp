@@ -74,6 +74,36 @@ async fn list_releases_reads_the_track_without_opening_an_edit() {
 }
 
 #[tokio::test]
+async fn list_releases_reports_empty_responses_as_unavailable_review_status() {
+    for code in [200, 204] {
+        let e = default_env(register).await;
+        e.script(vec![status(code, "")]).await;
+        let res = e.call("list_releases", json!({"track": "beta"})).await;
+        assert!(res.is_error, "{code}: {}", res.text);
+        assert!(res.text.contains(&format!("HTTP {code}")), "{}", res.text);
+        assert!(res.text.contains("com.acme.app"));
+        assert!(res.text.contains("beta"));
+        assert!(res.text.contains("Review status is unavailable"));
+        assert!(res.text.contains("Publishing overview"));
+        assert!(!res.text.contains("SyntaxError"));
+        assert!(!res.text.contains("count"));
+        assert_eq!(
+            e.calls().await,
+            [format!("GET {BASE}/tracks/beta/releases")]
+        );
+    }
+}
+
+#[tokio::test]
+async fn list_releases_accepts_an_empty_json_object_as_an_empty_list() {
+    let e = default_env(register).await;
+    e.script(vec![ok(json!({}))]).await;
+    let res = e.call("list_releases", json!({"track": "beta"})).await;
+    assert!(!res.is_error, "{}", res.text);
+    assert_eq!(parsed(&res)["count"], 0);
+}
+
+#[tokio::test]
 async fn promote_release_copies_version_codes_and_commits_a_full_rollout() {
     let e = default_env(register).await;
     e.script(vec![

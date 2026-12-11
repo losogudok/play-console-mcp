@@ -212,6 +212,14 @@ The **Opt-in** column of each table shows what a tool needs: `writes` means
 | `get_testers`              | Get the Google Groups with access to a closed track                                   |        |
 | `update_testers`           | Set the Google Groups with access to a closed track                                   | writes |
 
+`list_tracks` and `get_track` return rollout settings. A `completed` rollout does not establish
+review approval or availability to users. Use `list_releases` for review state when Google's
+[release summaries API](https://developers.google.com/android-publisher/api-ref/rest/v3/applications.tracks.releases/list)
+provides it. If that endpoint returns an empty body, including HTTP `204 No Content`, the tool
+reports review status as unavailable and directs you to Play Console > Publishing overview.
+It does not treat an empty HTTP response as an empty release list or infer review status from
+the rollout settings.
+
 ### Artifacts
 
 | Tool                        | Description                                                                  | Opt-in      |

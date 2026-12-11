@@ -255,7 +255,30 @@ async fn tolerates_an_empty_response_body_except_for_get() {
         json!({})
     );
     let e = client.get("/x", Query::new()).await.unwrap_err();
-    assert_eq!(e.to_string(), "SyntaxError: Unexpected end of JSON input");
+    assert_eq!(e.name, "EmptyResponse");
+    assert!(e.message.contains("HTTP 200 OK"));
+    assert!(e.message.contains("expected JSON"));
+}
+
+#[tokio::test]
+async fn get_reports_no_content_without_exposing_request_secrets() {
+    let (server, client) = setup().await;
+    Mock::given(any())
+        .respond_with(ResponseTemplate::new(204))
+        .mount(&server)
+        .await;
+    let e = client
+        .get(
+            "/purchases/private-token",
+            Query::new().add("key", "secret"),
+        )
+        .await
+        .unwrap_err();
+    assert_eq!(e.name, "EmptyResponse");
+    assert!(e.message.contains("HTTP 204 No Content"));
+    assert!(e.message.contains("expected JSON"));
+    assert!(!e.message.contains("private-token"));
+    assert!(!e.message.contains("secret"));
 }
 
 #[tokio::test]

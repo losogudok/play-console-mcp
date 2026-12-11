@@ -93,7 +93,7 @@ fn edit_result(track_key: &str, result: Value, committed: bool) -> Value {
 pub fn register(r: &mut Registry) {
     r.tool(
         "list_tracks",
-        "List all release tracks for an app (internal, alpha, beta, production and any custom closed tracks) with their releases: name, versionCodes, status (draft/inProgress/halted/completed), userFraction for staged rollouts, and releaseNotes. Start here to see what is live before using promote_release, update_rollout or halt_rollout.",
+        "List all release tracks for an app (internal, alpha, beta, production and any custom closed tracks) with their configured releases: name, versionCodes, status (draft/inProgress/halted/completed), userFraction for staged rollouts, and releaseNotes. Start here before using promote_release, update_rollout or halt_rollout. These are rollout settings: completed does not establish review approval or availability to users. Use list_releases for review state, or Play Console > Publishing overview if that API returns no data.",
         object(vec![("package_name", package_arg())]),
         Ann::ReadOnly,
         list_tracks,
@@ -101,7 +101,7 @@ pub fn register(r: &mut Registry) {
 
     r.tool(
         "get_track",
-        "Get a single release track with its releases (name, versionCodes, status, userFraction, releaseNotes). Use list_tracks first if you do not know the track name.",
+        "Get a single release track with its configured releases (name, versionCodes, status, userFraction, releaseNotes). Use list_tracks first if you do not know the track name. Rollout status does not establish review approval or availability to users; use list_releases for review state, or Play Console > Publishing overview if that API returns no data.",
         object(vec![
             ("track", track_arg("Track name: 'internal', 'alpha', 'beta', 'production' or a custom track name")),
             ("package_name", package_arg()),
@@ -112,7 +112,7 @@ pub fn register(r: &mut Registry) {
 
     r.tool(
         "list_releases",
-        "List the releases on a track, including ones that are not live yet. Each entry has releaseName, track, activeArtifacts (version codes) and releaseLifecycleState: DRAFT, NOT_SENT_FOR_REVIEW, IN_REVIEW, APPROVED_NOT_PUBLISHED, NOT_APPROVED or PUBLISHED. This is the only tool that shows review state, so use it to check whether a submitted release is still being reviewed; get_track shows rollout details (userFraction, release notes) instead. Reads the track directly without opening an edit. Obsolete releases are excluded and Google returns at most 20.",
+        "List the releases on a track, including ones that are not live yet. Each entry has releaseName, track, activeArtifacts (version codes) and releaseLifecycleState: DRAFT, NOT_SENT_FOR_REVIEW, IN_REVIEW, APPROVED_NOT_PUBLISHED, NOT_APPROVED or PUBLISHED. This is the only tool that shows review state when Google provides it; get_track shows rollout details (userFraction, release notes) instead. Reads the track directly without opening an edit. Obsolete releases are excluded and Google returns at most 20. An empty HTTP response (including 204 No Content) is reported as unavailable review status, not as zero releases. Check Play Console > Publishing overview in that case; do not infer review approval from rollout status.",
         object(vec![
             ("track", track_arg("Track name: 'internal', 'alpha', 'beta', 'production' or a custom track name")),
             ("package_name", package_arg()),
@@ -296,7 +296,17 @@ async fn list_releases(c: Ctx, a: Args) -> Result<Value> {
             &format!("/applications/{}/tracks/{}/releases", enc(&pkg), enc(track)),
             Query::new(),
         )
-        .await?;
+        .await
+        .map_err(|error| {
+            if error.name == "EmptyResponse" {
+                Error::new(format!(
+                    "Review status is unavailable for {pkg} on track '{track}'. {} Check Play Console > Publishing overview. This response does not establish whether releases exist or have passed review.",
+                    error.message
+                ))
+            } else {
+                error
+            }
+        })?;
     let count = releases(&res).len();
     Ok(spread(
         vec![

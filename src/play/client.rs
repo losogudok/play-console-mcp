@@ -1,6 +1,6 @@
 use crate::error::{Error, Result};
 use crate::play::auth::TokenProvider;
-use reqwest::Method;
+use reqwest::{Method, StatusCode};
 use serde_json::Value;
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
@@ -189,7 +189,7 @@ impl GooglePlayClient {
         body: Option<Vec<u8>>,
         content_type: Option<&str>,
         timeout_ms: u64,
-    ) -> Result<String> {
+    ) -> Result<(StatusCode, String)> {
         let token = self.token.token().await?;
         let bodyless_post = method == Method::POST && body.is_none();
         let mut req = self
@@ -235,7 +235,7 @@ impl GooglePlayClient {
                 text
             )));
         }
-        Ok(text)
+        Ok((status, text))
     }
 
     fn parse(text: &str) -> Result<Value> {
@@ -253,11 +253,14 @@ impl GooglePlayClient {
 
     pub async fn get(&self, path: &str, params: Query) -> Result<Value> {
         let url = self.build_url(path, &params)?;
-        let text = self
+        let (status, text) = self
             .request(Method::GET, url, None, None, self.timeout_ms)
             .await?;
-        if text.is_empty() {
-            return Err(Error::named("SyntaxError", "Unexpected end of JSON input"));
+        if text.trim().is_empty() {
+            return Err(Error::named(
+                "EmptyResponse",
+                format!("Google Play GET returned HTTP {status} with an empty response body; expected JSON."),
+            ));
         }
         Self::parse(&text)
     }
@@ -265,7 +268,7 @@ impl GooglePlayClient {
     pub async fn post(&self, path: &str, body: Option<&Value>, params: Query) -> Result<Value> {
         let url = self.build_url(path, &params)?;
         let (bytes, ct) = encode(body);
-        let text = self
+        let (_, text) = self
             .request(Method::POST, url, bytes, ct, self.timeout_ms)
             .await?;
         Self::parse_maybe_empty(&text)
@@ -274,7 +277,7 @@ impl GooglePlayClient {
     pub async fn put(&self, path: &str, body: &Value, params: Query) -> Result<Value> {
         let url = self.build_url(path, &params)?;
         let (bytes, ct) = encode(Some(body));
-        let text = self
+        let (_, text) = self
             .request(Method::PUT, url, bytes, ct, self.timeout_ms)
             .await?;
         Self::parse_maybe_empty(&text)
@@ -283,7 +286,7 @@ impl GooglePlayClient {
     pub async fn patch(&self, path: &str, body: &Value, params: Query) -> Result<Value> {
         let url = self.build_url(path, &params)?;
         let (bytes, ct) = encode(Some(body));
-        let text = self
+        let (_, text) = self
             .request(Method::PATCH, url, bytes, ct, self.timeout_ms)
             .await?;
         Self::parse_maybe_empty(&text)
@@ -306,7 +309,7 @@ impl GooglePlayClient {
     ) -> Result<Value> {
         let params = params.add("uploadType", "media");
         let url = self.build_url(&format!("{}{}", self.upload_base_url, path), &params)?;
-        let text = self
+        let (_, text) = self
             .request(
                 Method::POST,
                 url,
