@@ -252,17 +252,29 @@ impl GooglePlayClient {
     }
 
     pub async fn get(&self, path: &str, params: Query) -> Result<Value> {
+        self.get_optional(path, params).await?.ok_or_else(|| {
+            Error::named(
+                "EmptyResponse",
+                "Google Play GET returned HTTP 204 No Content with an empty response body; expected JSON.",
+            )
+        })
+    }
+
+    pub async fn get_optional(&self, path: &str, params: Query) -> Result<Option<Value>> {
         let url = self.build_url(path, &params)?;
         let (status, text) = self
             .request(Method::GET, url, None, None, self.timeout_ms)
             .await?;
+        if status == StatusCode::NO_CONTENT {
+            return Ok(None);
+        }
         if text.trim().is_empty() {
             return Err(Error::named(
                 "EmptyResponse",
                 format!("Google Play GET returned HTTP {status} with an empty response body; expected JSON."),
             ));
         }
-        Self::parse(&text)
+        Self::parse(&text).map(Some)
     }
 
     pub async fn post(&self, path: &str, body: Option<&Value>, params: Query) -> Result<Value> {

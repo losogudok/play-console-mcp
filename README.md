@@ -215,10 +215,12 @@ The **Opt-in** column of each table shows what a tool needs: `writes` means
 `list_tracks` and `get_track` return rollout settings. A `completed` rollout does not establish
 review approval or availability to users. Use `list_releases` for review state when Google's
 [release summaries API](https://developers.google.com/android-publisher/api-ref/rest/v3/applications.tracks.releases/list)
-provides it. If that endpoint returns an empty body, including HTTP `204 No Content`, the tool
-reports review status as unavailable and directs you to Play Console > Publishing overview.
-It does not treat an empty HTTP response as an empty release list or infer review status from
-the rollout settings.
+provides it. HTTP `204 No Content` is returned as a successful response with no release
+summaries (`count: 0`, `releases: []`, `httpStatus: 204`, `reviewStatusAvailable: false`). The
+notice directs you to Play Console > Publishing overview for pending track-status changes,
+such as Resume track. No summaries does not establish that no uploaded or configured release
+exists, and review of a track-status change is distinct from a release's lifecycle state.
+An empty HTTP 200 remains an error. See the [live investigation](docs/release-summary-no-content.md).
 
 ### Artifacts
 

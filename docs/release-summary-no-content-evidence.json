@@ -1,0 +1,221 @@
+[
+  {
+    "case": "baseline",
+    "url": "https://androidpublisher.googleapis.com/androidpublisher/v3/applications/com.freeman.app/tracks/beta/releases",
+    "authentication": "valid",
+    "status": 204,
+    "body_bytes": 0,
+    "elapsed_seconds": 0.923,
+    "headers": {
+      "Content-Type": "application/json; charset=UTF-8",
+      "Vary": "Origin, X-Origin, Referer",
+      "Date": "Fri, 11 Dec 2026 11:07:16 GMT",
+      "Server": "ESF"
+    }
+  },
+  {
+    "case": "internal",
+    "url": "https://androidpublisher.googleapis.com/androidpublisher/v3/applications/com.freeman.app/tracks/internal/releases",
+    "authentication": "valid",
+    "status": 200,
+    "body_bytes": 249,
+    "elapsed_seconds": 0.799,
+    "headers": {
+      "Content-Type": "application/json; charset=UTF-8",
+      "Vary": "Origin, X-Origin, Referer",
+      "Date": "Fri, 11 Dec 2026 11:07:25 GMT",
+      "Server": "ESF"
+    },
+    "json_keys": [
+      "releases"
+    ],
+    "releases": [
+      {
+        "releaseName": "30 (0.0.3)",
+        "activeArtifacts": [
+          {
+            "versionCode": 30
+          }
+        ],
+        "releaseLifecycleState": "RELEASE_LIFECYCLE_STATE_PUBLISHED",
+        "track": "internal"
+      }
+    ]
+  },
+  {
+    "case": "alpha",
+    "url": "https://androidpublisher.googleapis.com/androidpublisher/v3/applications/com.freeman.app/tracks/alpha/releases",
+    "authentication": "valid",
+    "status": 200,
+    "body_bytes": 246,
+    "elapsed_seconds": 0.873,
+    "headers": {
+      "Content-Type": "application/json; charset=UTF-8",
+      "Vary": "Origin, X-Origin, Referer",
+      "Date": "Fri, 11 Dec 2026 11:08:48 GMT",
+      "Server": "ESF"
+    },
+    "json_keys": [
+      "releases"
+    ],
+    "releases": [
+      {
+        "releaseName": "30 (0.0.3)",
+        "activeArtifacts": [
+          {
+            "versionCode": 30
+          }
+        ],
+        "releaseLifecycleState": "RELEASE_LIFECYCLE_STATE_PUBLISHED",
+        "track": "alpha"
+      }
+    ]
+  },
+  {
+    "case": "production",
+    "url": "https://androidpublisher.googleapis.com/androidpublisher/v3/applications/com.freeman.app/tracks/production/releases",
+    "authentication": "valid",
+    "status": 204,
+    "body_bytes": 0,
+    "elapsed_seconds": 0.565,
+    "headers": {
+      "Content-Type": "application/json; charset=UTF-8",
+      "Vary": "Origin, X-Origin, Referer",
+      "Date": "Fri, 11 Dec 2026 11:07:25 GMT",
+      "Server": "ESF"
+    }
+  },
+  {
+    "case": "invalidtrack",
+    "url": "https://androidpublisher.googleapis.com/androidpublisher/v3/applications/com.freeman.app/tracks/diagnostic-nonexistent-track/releases",
+    "authentication": "valid",
+    "status": 404,
+    "body_bytes": 129,
+    "elapsed_seconds": 0.517,
+    "headers": {
+      "Vary": "Origin, X-Origin, Referer",
+      "Content-Type": "application/json; charset=UTF-8",
+      "Date": "Fri, 11 Dec 2026 11:07:26 GMT",
+      "Server": "ESF"
+    },
+    "json_keys": [
+      "error"
+    ],
+    "error": {
+      "code": 404,
+      "message": "Track not found: diagnostic-nonexistent-track.",
+      "status": "NOT_FOUND"
+    }
+  },
+  {
+    "case": "invalidpackage",
+    "url": "https://androidpublisher.googleapis.com/androidpublisher/v3/applications/com.example.nonexistent204diagnostic/tracks/beta/releases",
+    "authentication": "valid",
+    "status": 404,
+    "body_bytes": 139,
+    "elapsed_seconds": 0.321,
+    "headers": {
+      "Vary": "Origin, X-Origin, Referer",
+      "Content-Type": "application/json; charset=UTF-8",
+      "Date": "Fri, 11 Dec 2026 11:07:26 GMT",
+      "Server": "ESF"
+    },
+    "json_keys": [
+      "error"
+    ],
+    "error": {
+      "code": 404,
+      "message": "Package not found: com.example.nonexistent204diagnostic.",
+      "status": "NOT_FOUND"
+    }
+  },
+  {
+    "case": "noauth",
+    "url": "https://androidpublisher.googleapis.com/androidpublisher/v3/applications/com.freeman.app/tracks/beta/releases",
+    "authentication": "none",
+    "status": 401,
+    "body_bytes": 658,
+    "elapsed_seconds": 0.303,
+    "headers": {
+      "WWW-Authenticate": "Bearer realm=\"https://accounts.google.com/\"",
+      "Vary": "Origin, X-Origin, Referer",
+      "Content-Type": "application/json; charset=UTF-8",
+      "Date": "Fri, 11 Dec 2026 11:07:24 GMT",
+      "Server": "ESF"
+    },
+    "json_keys": [
+      "error"
+    ],
+    "error": {
+      "code": 401,
+      "message": "Request is missing required authentication credential. Expected OAuth 2 access token, login cookie or other valid authentication credential. See https://developers.google.com/identity/sign-in/web/devconsole-project.",
+      "status": "UNAUTHENTICATED"
+    }
+  },
+  {
+    "case": "badtoken",
+    "url": "https://androidpublisher.googleapis.com/androidpublisher/v3/applications/com.freeman.app/tracks/beta/releases",
+    "authentication": "invalid",
+    "status": 401,
+    "body_bytes": 297,
+    "elapsed_seconds": 0.29,
+    "headers": {
+      "WWW-Authenticate": "Bearer realm=\"https://accounts.google.com/\", error=\"invalid_token\"",
+      "Vary": "Origin, X-Origin, Referer",
+      "Content-Type": "application/json; charset=UTF-8",
+      "Date": "Fri, 11 Dec 2026 11:07:24 GMT",
+      "Server": "ESF"
+    },
+    "json_keys": [
+      "error"
+    ],
+    "error": {
+      "code": 401,
+      "message": "Request had invalid authentication credentials. Expected OAuth 2 access token, login cookie or other valid authentication credential. See https://developers.google.com/identity/sign-in/web/devconsole-project.",
+      "status": "UNAUTHENTICATED"
+    }
+  },
+  {
+    "case": "control",
+    "url": "https://androidpublisher.googleapis.com/androidpublisher/v3/applications/com.freeman.app/deviceTierConfigs",
+    "authentication": "valid",
+    "status": 204,
+    "body_bytes": 0,
+    "elapsed_seconds": 0.513,
+    "headers": {
+      "Content-Type": "application/json; charset=UTF-8",
+      "Vary": "Origin, X-Origin, Referer",
+      "Date": "Fri, 11 Dec 2026 11:07:27 GMT",
+      "Server": "ESF"
+    }
+  },
+  {
+    "case": "altjson",
+    "url": "https://androidpublisher.googleapis.com/androidpublisher/v3/applications/com.freeman.app/tracks/beta/releases?alt=json",
+    "authentication": "valid",
+    "status": 403,
+    "body_bytes": 123,
+    "elapsed_seconds": 0.458,
+    "headers": {
+      "Vary": "Origin, X-Origin, Referer",
+      "Content-Type": "application/json; charset=UTF-8",
+      "Date": "Fri, 11 Dec 2026 11:07:27 GMT",
+      "Server": "ESF"
+    },
+    "json_keys": [
+      "error"
+    ],
+    "error": {
+      "code": 403,
+      "message": "Listing releases quota exceeded.",
+      "status": "PERMISSION_DENIED"
+    }
+  },
+  {
+    "client": "curl",
+    "authentication": "androidpublisher-only OAuth scope",
+    "url": "https://androidpublisher.googleapis.com/androidpublisher/v3/applications/com.freeman.app/tracks/beta/releases?alt=json",
+    "status": "HTTP/2 204 ",
+    "body_bytes": 0
+  }
+]

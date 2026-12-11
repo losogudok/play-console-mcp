@@ -282,6 +282,44 @@ async fn get_reports_no_content_without_exposing_request_secrets() {
 }
 
 #[tokio::test]
+async fn optional_get_accepts_only_no_content_as_a_missing_response() {
+    let (server, client) = setup().await;
+    Mock::given(path("/androidpublisher/v3/no-content"))
+        .respond_with(ResponseTemplate::new(204))
+        .mount(&server)
+        .await;
+    Mock::given(path("/androidpublisher/v3/empty"))
+        .respond_with(ResponseTemplate::new(200))
+        .mount(&server)
+        .await;
+    Mock::given(path("/androidpublisher/v3/invalid"))
+        .respond_with(ResponseTemplate::new(200).set_body_string("not JSON"))
+        .mount(&server)
+        .await;
+    assert!(client
+        .get_optional("/no-content", Query::new())
+        .await
+        .unwrap()
+        .is_none());
+    assert_eq!(
+        client
+            .get_optional("/empty", Query::new())
+            .await
+            .unwrap_err()
+            .name,
+        "EmptyResponse"
+    );
+    assert_eq!(
+        client
+            .get_optional("/invalid", Query::new())
+            .await
+            .unwrap_err()
+            .name,
+        "SyntaxError"
+    );
+}
+
+#[tokio::test]
 async fn del_issues_a_delete_and_ignores_the_body() {
     let (server, client) = setup().await;
     Mock::given(method("DELETE"))

@@ -112,7 +112,7 @@ pub fn register(r: &mut Registry) {
 
     r.tool(
         "list_releases",
-        "List the releases on a track, including ones that are not live yet. Each entry has releaseName, track, activeArtifacts (version codes) and releaseLifecycleState: DRAFT, NOT_SENT_FOR_REVIEW, IN_REVIEW, APPROVED_NOT_PUBLISHED, NOT_APPROVED or PUBLISHED. This is the only tool that shows review state when Google provides it; get_track shows rollout details (userFraction, release notes) instead. Reads the track directly without opening an edit. Obsolete releases are excluded and Google returns at most 20. An empty HTTP response (including 204 No Content) is reported as unavailable review status, not as zero releases. Check Play Console > Publishing overview in that case; do not infer review approval from rollout status.",
+        "List the releases on a track, including ones that are not live yet. Each entry has releaseName, track, activeArtifacts (version codes) and releaseLifecycleState: DRAFT, NOT_SENT_FOR_REVIEW, IN_REVIEW, APPROVED_NOT_PUBLISHED, NOT_APPROVED or PUBLISHED. This is the only tool that shows release review state when Google provides it; get_track shows rollout settings instead. Reads the track directly without opening an edit. Obsolete releases are excluded and Google returns at most 20. HTTP 204 No Content is a successful response with no returned summaries: count is 0, releases is empty, httpStatus is 204, reviewStatusAvailable is false, and notice explains the limitation. This does not mean no uploaded or configured release exists. Check Play Console > Publishing overview for pending track-status changes such as Resume track; these are distinct from a release's lifecycle state. Do not infer review approval from rollout status. An empty HTTP 200 remains an error.",
         object(vec![
             ("track", track_arg("Track name: 'internal', 'alpha', 'beta', 'production' or a custom track name")),
             ("package_name", package_arg()),
@@ -292,7 +292,7 @@ async fn list_releases(c: Ctx, a: Args) -> Result<Value> {
     let track = a.req("track");
     let res = c
         .client
-        .get(
+        .get_optional(
             &format!("/applications/{}/tracks/{}/releases", enc(&pkg), enc(track)),
             Query::new(),
         )
@@ -307,6 +307,17 @@ async fn list_releases(c: Ctx, a: Args) -> Result<Value> {
                 error
             }
         })?;
+    let Some(res) = res else {
+        return Ok(json!({
+            "packageName": pkg,
+            "track": track,
+            "count": 0,
+            "releases": [],
+            "httpStatus": 204,
+            "reviewStatusAvailable": false,
+            "notice": "Google returned no non-obsolete release summaries. This does not establish whether an uploaded or configured release exists or what its review state is. Check Play Console > Publishing overview for pending track-status changes, including Resume track; release summaries do not report the review of those changes."
+        }));
+    };
     let count = releases(&res).len();
     Ok(spread(
         vec![

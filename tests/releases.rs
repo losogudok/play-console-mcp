@@ -74,24 +74,46 @@ async fn list_releases_reads_the_track_without_opening_an_edit() {
 }
 
 #[tokio::test]
-async fn list_releases_reports_empty_responses_as_unavailable_review_status() {
-    for code in [200, 204] {
-        let e = default_env(register).await;
-        e.script(vec![status(code, "")]).await;
-        let res = e.call("list_releases", json!({"track": "beta"})).await;
-        assert!(res.is_error, "{code}: {}", res.text);
-        assert!(res.text.contains(&format!("HTTP {code}")), "{}", res.text);
-        assert!(res.text.contains("com.acme.app"));
-        assert!(res.text.contains("beta"));
-        assert!(res.text.contains("Review status is unavailable"));
-        assert!(res.text.contains("Publishing overview"));
-        assert!(!res.text.contains("SyntaxError"));
-        assert!(!res.text.contains("count"));
-        assert_eq!(
-            e.calls().await,
-            [format!("GET {BASE}/tracks/beta/releases")]
-        );
-    }
+async fn list_releases_reports_an_empty_http_200_as_unavailable_review_status() {
+    let e = default_env(register).await;
+    e.script(vec![status(200, "")]).await;
+    let res = e.call("list_releases", json!({"track": "beta"})).await;
+    assert!(res.is_error, "{}", res.text);
+    assert!(res.text.contains("HTTP 200"), "{}", res.text);
+    assert!(res.text.contains("com.acme.app"));
+    assert!(res.text.contains("beta"));
+    assert!(res.text.contains("Review status is unavailable"));
+    assert!(res.text.contains("Publishing overview"));
+    assert!(!res.text.contains("SyntaxError"));
+    assert!(!res.text.contains("count"));
+    assert_eq!(
+        e.calls().await,
+        [format!("GET {BASE}/tracks/beta/releases")]
+    );
+}
+
+#[tokio::test]
+async fn list_releases_reports_no_content_without_inventing_a_review_state() {
+    let e = default_env(register).await;
+    e.script(vec![status(204, "")]).await;
+    let res = e.call("list_releases", json!({"track": "beta"})).await;
+    assert!(!res.is_error, "{}", res.text);
+    let payload = parsed(&res);
+    assert_eq!(payload["packageName"], "com.acme.app");
+    assert_eq!(payload["track"], "beta");
+    assert_eq!(payload["count"], 0);
+    assert_eq!(payload["releases"], json!([]));
+    assert_eq!(payload["httpStatus"], 204);
+    assert_eq!(payload["reviewStatusAvailable"], false);
+    assert!(payload["notice"]
+        .as_str()
+        .unwrap()
+        .contains("Publishing overview"));
+    assert!(payload.get("releaseLifecycleState").is_none());
+    assert_eq!(
+        e.calls().await,
+        [format!("GET {BASE}/tracks/beta/releases")]
+    );
 }
 
 #[tokio::test]
